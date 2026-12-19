@@ -4,7 +4,6 @@ Compares 9 sea and air carriers on cost, reliability and damage claims, across 6
 
 **Live dashboard:** https://bhagyashri-pawar0029.github.io/freight-carrier-performance/
 
-![Dashboard overview](screenshots/01-overview.png)
 
 ## Questions it answers
 - Which carriers are cheap, and which are reliable?
@@ -36,6 +35,6 @@ The page reads `data/freight_carrier.csv` when it opens and every 60 seconds. Ed
 Synthetic practice dataset, not real freight data. The raw file had duplicate shipments, inconsistent carrier names, text dates, 'NA' weights and blank damage claims. The cleaned version (`data/freight_carrier.csv`) was prepared with AI assistance before I loaded it into Power BI, so the cleaning in this project is not my own Power Query work (Projects 1 to 5 show my Power Query cleaning).
 
 ## Tools
-Power BI, DAX, HTML, JavaScript, Chart.js, GitHub Pages. The web page was built with AI assistance (Claude).
+Power BI, DAX,, GitHub Pages. The web page was built with AI assistance (Claude).
 
 **Author:** Bhagyashri Satish Pawar, B.Voc. Agri Business Management
