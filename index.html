@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight &amp; Carrier Performance</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f1f4f2;--card:#fff;--ink:#12261d;--mut:#5d6f66;--line:#d9e1dc;--green:#1d6b4a;--mango:#e08a00;--red:#c0392b;--sky:#2f7fb5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1a15;--card:#15251d;--ink:#e8f1ec;--mut:#98ada3;--line:#27402f;--green:#4fc08d;--mango:#f2a93b;--red:#ee7b6c;--sky:#6bb4e6}}
+:root[data-theme=dark]{--bg:#0e1a15;--card:#15251d;--ink:#e8f1ec;--mut:#98ada3;--line:#27402f;--green:#4fc08d;--mango:#f2a93b;--red:#ee7b6c;--sky:#6bb4e6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.45 Manrope,system-ui,Arial,sans-serif}
+.wrap{max-width:1400px;margin:0 auto;padding:18px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.4px}
+.sub{color:var(--mut);margin-top:2px}
+.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:12px}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--green);animation:p 1.8s infinite}
+.pulse.off{background:var(--red);animation:none}
+@keyframes p{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+button,select{font:500 13px Manrope,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+button{cursor:pointer}button:hover,select:hover{border-color:var(--green)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:14px}
+.filters label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi.hi{background:var(--green);border-color:var(--green);color:#fff}.kpi.hi .l,.kpi.hi .s{color:#d7efe3}
+.l{color:var(--mut);font-size:12px}.v{font-size:24px;font-weight:800;margin:2px 0}.s{color:var(--mut);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.w2{grid-column:span 2}.w3{grid-column:1/-1}
+h2{margin:0 0 2px;font-size:15px;font-weight:700}
+.hint{color:var(--mut);font-size:12px;margin-bottom:8px}
+.ch{position:relative;height:260px}
+.tw{overflow:auto;max-height:380px}
+table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:500;font-size:12px;position:sticky;top:0;background:var(--card)}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.tag.g{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.tag.m{background:color-mix(in srgb,var(--mango) 20%,transparent);color:var(--mango)}
+.tag.s{background:color-mix(in srgb,var(--sky) 18%,transparent);color:var(--sky)}
+.tag.r{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+footer{color:var(--mut);font-size:12px;margin-top:14px}
+#err{display:none;background:color-mix(in srgb,var(--red) 12%,var(--card));border:1px solid var(--red);border-radius:10px;padding:12px;margin-bottom:12px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr 1fr}.w2{grid-column:span 2}}
+@media(max-width:650px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.w2{grid-column:span 1}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Freight &amp; Carrier Performance</h1><div class="sub" id="sub">Reading data&hellip;</div></div>
+  <div class="status">
+    <span class="pulse" id="pulse"></span><span id="stat">Loading data&hellip;</span>
+    <button id="refresh" type="button">Refresh now</button>
+    <button id="upbtn" type="button">Load CSV</button><input id="file" type="file" accept=".csv" hidden>
+    <button id="theme" type="button">Light / Dark</button>
+  </div>
+</header>
+<div id="err"></div>
+<div class="filters">
+  <div><label for="fM">Mode</label><select id="fM"></select></div>
+  <div><label for="fD">Destination</label><select id="fD"></select></div>
+  <div><label for="fC">Carrier</label><select id="fC"></select></div>
+  <button id="reset" type="button">Reset filters</button>
+</div>
+<section class="kpis" aria-label="Key figures">
+  <div class="kpi hi"><div class="l">Freight spend</div><div class="v" id="k1">-</div><div class="s" id="s1"></div></div>
+  <div class="kpi"><div class="l">Cost per kg</div><div class="v" id="k2">-</div><div class="s">freight + fuel surcharge</div></div>
+  <div class="kpi"><div class="l">On-time delivery</div><div class="v" id="k3">-</div><div class="s" id="s3"></div></div>
+  <div class="kpi"><div class="l">Average delay</div><div class="v" id="k4">-</div><div class="s">days past the plan</div></div>
+  <div class="kpi"><div class="l">Damage claims</div><div class="v" id="k5">-</div><div class="s" id="s5"></div></div>
+  <div class="kpi"><div class="l">Documentation issues</div><div class="v" id="k6">-</div><div class="s" id="s6"></div></div>
+</section>
+<section class="grid">
+  <div class="card"><h2>On-time % by carrier</h2><div class="hint">Blue = sea, orange = air</div><div class="ch"><canvas id="c1"></canvas></div></div>
+  <div class="card w2"><h2>Reliability vs cost</h2><div class="hint">Each bubble is a carrier. Top-left is best: reliable and cheap. Cost axis is logarithmic</div><div class="ch"><canvas id="c2"></canvas></div></div>
+  <div class="card w2"><h2>Monthly freight spend and on-time %</h2><div class="hint">Bars = spend in &#8377; lakh, line = on-time %</div><div class="ch"><canvas id="c3"></canvas></div></div>
+  <div class="card"><h2>Average delay by destination</h2><div class="hint">Days past the planned transit time</div><div class="ch"><canvas id="c4"></canvas></div></div>
+  <div class="card w3"><h2>Carrier scorecard</h2><div class="hint">Verdict compares each carrier with the average of its own mode (sea with sea, air with air)</div>
+    <div class="tw"><table><thead><tr><th>Carrier</th><th>Mode</th><th>Shipments</th><th>Cost per kg</th><th>On-time</th><th>Avg delay</th><th>Damage claims</th><th>Verdict</th></tr></thead><tbody id="tc"></tbody></table></div></div>
+  <div class="card w3"><h2>Costliest routes</h2><div class="hint">Origin to destination, at least 3 shipments, highest cost per kg first</div>
+    <div class="tw"><table><thead><tr><th>Route</th><th>Shipments</th><th>Cost per kg</th><th>On-time</th><th>Avg delay</th></tr></thead><tbody id="tl"></tbody></table></div></div>
+</section>
+<footer>Data file: data/freight_carrier.csv. On time = delivered no more than 2 days after the planned transit time. Cost per kg = (freight + fuel surcharge) / weight. The page re-reads the file every 60 seconds.</footer>
+</div>
+<script>
+const CSV='data/freight_carrier.csv',EVERY=60000,LATE=2;
+const NUM=['Weight_Kg','Freight_Cost_INR','Fuel_Surcharge_INR','Total_Freight_Cost','Cargo_Value_INR','Planned_Days','Actual_Days','Delay_Days','Damage_Claim_INR'];
+const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],ML=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const $=id=>document.getElementById(id);
+let rows=[],ch={},timer;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const sum=(a,f)=>a.reduce((s,r)=>s+f(r),0),avg=(a,f)=>a.length?sum(a,f)/a.length:NaN;
+const inr=v=>{const a=Math.abs(v);return a>=1e7?'\u20B9'+(a/1e7).toFixed(2)+' Cr':a>=1e5?'\u20B9'+(a/1e5).toFixed(2)+' L':'\u20B9'+Math.round(a).toLocaleString('en-IN')};
+const pc=(v,d=1)=>isFinite(v)?(v*100).toFixed(d)+'%':'-';
+function pdate(s){
+  let a=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);if(a)return[+a[1],+a[2]-1,+a[3]];
+  a=/^(\d{1,2})[-\/. ](\d{1,2})[-\/. ](\d{4})/.exec(s);if(a)return[+a[3],+a[2]-1,+a[1]];
+  a=/^(\d{1,2})[-\/. ,]+([A-Za-z]+)[-\/. ,]+(\d{4})/.exec(s);if(a){const m=MON.indexOf(a[2].slice(0,3).toLowerCase());if(m>=0)return[+a[3],m,+a[1]]}
+  return null}
+function parseCSV(t){
+  const out=[];let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'&&t[i+1]==='"'){f+='"';i++}else if(c==='"')q=false;else f+=c}
+    else if(c==='"')q=true;else if(c===','){r.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';if(r.length>1||r[0]!=='')out.push(r);r=[]}
+    else f+=c}
+  if(f!==''||r.length){r.push(f);out.push(r)}
+  const h=out.shift().map(s=>s.trim().replace(/^(sum|average|count|min|max|first|last) of /i,''));
+  return out.map(a=>{const o={};h.forEach((k,i)=>o[k]=(a[i]||'').trim());
+    NUM.forEach(k=>o[k]=parseFloat(String(o[k]).replace(/,/g,''))||0);
+    const d=pdate(o.Ship_Date);o.ok=!!(o.Shipment_ID&&o.Carrier);o.mon=d?d[1]:-1;
+    o.cost=o.Total_Freight_Cost||(o.Freight_Cost_INR+o.Fuel_Surcharge_INR);
+    o.delay=o.Actual_Days>0?o.Actual_Days-o.Planned_Days:o.Delay_Days;o.late=o.delay>LATE;
+    o.docs=/^(yes|y|true)$/i.test(o.Docs_Issue);o.lane=o.Origin+' to '+o.Destination;return o}).filter(o=>o.ok)
+}
+function group(a,key,fn){const m={};a.forEach(r=>{(m[r[key]]=m[r[key]]||[]).push(r)});return Object.entries(m).map(([k,v])=>[k,fn(v)])}
+function stats(a){const w=sum(a,r=>r.Weight_Kg),n=a.length;return{n,cost:sum(a,r=>r.cost),perkg:w?sum(a,r=>r.cost)/w:NaN,ot:n?a.filter(r=>!r.late).length/n:NaN,dl:avg(a,r=>r.delay),dmg:sum(a,r=>r.Damage_Claim_INR),docs:n?a.filter(r=>r.docs).length/n:NaN}}
+function setStatus(ok,m){$('pulse').className='pulse'+(ok?'':' off');$('stat').textContent=m}
+function showErr(m){const e=$('err');e.style.display=m?'block':'none';e.innerHTML=m||''}
+async function load(){
+  try{const r=await fetch(CSV+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+    ingest(await r.text());setStatus(true,'Live \u00B7 updated '+new Date().toLocaleTimeString('en-IN'))}
+  catch(e){setStatus(false,'Offline');if(!rows.length)showErr('<b>Could not load data/freight_carrier.csv.</b> Check that the file is inside a <code>data</code> folder in your repo, or press <b>Load CSV</b> and choose the file from your computer.')}
+}
+function ingest(t){
+  rows=parseCSV(t);showErr('');
+  const need=['Shipment_ID','Ship_Date','Origin','Destination','Mode','Carrier','Weight_Kg','Freight_Cost_INR','Fuel_Surcharge_INR','Planned_Days','Actual_Days','Damage_Claim_INR','Docs_Issue'];
+  const have=rows.length?Object.keys(rows[0]):[],miss=need.filter(k=>!have.includes(k));
+  if(miss.length)showErr('<b>These columns were not found in the CSV:</b> '+miss.join(', ')+'.');
+  const c=k=>new Set(rows.map(r=>r[k])).size;
+  $('sub').textContent=rows.length.toLocaleString('en-IN')+' shipments \u00B7 '+c('Carrier')+' carriers \u00B7 '+c('Destination')+' destinations \u00B7 built by Bhagyashri Satish Pawar';
+  [['fM','Mode'],['fD','Destination'],['fC','Carrier']].forEach(([id,k])=>{const s=$(id),cur=s.value||'All',v=[...new Set(rows.map(r=>r[k]))].sort();
+    s.innerHTML='<option>All</option>'+v.map(x=>`<option>${x}</option>`).join('');s.value=v.includes(cur)?cur:'All'});
+  render()}
+function filtered(){const f={Mode:$('fM').value,Destination:$('fD').value,Carrier:$('fC').value};
+  return rows.filter(r=>Object.entries(f).every(([k,v])=>v==='All'||r[k]===v))}
+function render(){
+  const f=filtered(),k=stats(f);
+  $('k1').textContent=inr(k.cost);$('s1').textContent=k.n+' shipments';
+  $('k2').textContent=isFinite(k.perkg)?'\u20B9'+k.perkg.toFixed(2):'-';
+  $('k3').textContent=pc(k.ot);$('s3').textContent=f.filter(r=>r.late).length+' arrived late';
+  $('k4').textContent=isFinite(k.dl)?k.dl.toFixed(2):'-';
+  $('k5').textContent=inr(k.dmg);$('s5').textContent=f.filter(r=>r.Damage_Claim_INR>0).length+' shipments with a claim';
+  $('k6').textContent=pc(k.docs);
+  const wd=f.filter(r=>r.docs),nd=f.filter(r=>!r.docs);
+  $('s6').textContent=wd.length&&nd.length?'delay '+avg(wd,r=>r.delay).toFixed(1)+' d with issue, '+avg(nd,r=>r.delay).toFixed(1)+' d without':'';
+  draw(f);
+  const car=group(f,'Carrier',a=>({...stats(a),mode:a[0].Mode})),modeAvg={};
+  group(f,'Mode',a=>stats(a)).forEach(([m,s])=>modeAvg[m]=s);
+  const tg=(x)=>{const m=modeAvg[x.mode],cheap=x.perkg<=m.perkg,rel=x.ot>=m.ot;
+    return cheap&&rel?['g','Cheap and reliable']:cheap?['m','Cheap but late']:rel?['s','Pricey but reliable']:['r','Pricey and late']};
+  $('tc').innerHTML=car.sort((a,b)=>b[1].ot-a[1].ot).map(([c,x])=>{const t=tg(x);return`<tr><td>${c}</td><td>${x.mode}</td><td>${x.n}</td><td>\u20B9${x.perkg.toFixed(2)}</td><td>${pc(x.ot)}</td><td>${x.dl.toFixed(1)} d</td><td>${inr(x.dmg)}</td><td><span class="tag ${t[0]}">${t[1]}</span></td></tr>`}).join('')||'<tr><td colspan="8">No data.</td></tr>';
+  const lanes=group(f,'lane',a=>stats(a)).filter(([,x])=>x.n>=3).sort((a,b)=>b[1].perkg-a[1].perkg).slice(0,10);
+  $('tl').innerHTML=lanes.map(([l,x])=>`<tr><td>${l}</td><td>${x.n}</td><td>\u20B9${x.perkg.toFixed(2)}</td><td>${pc(x.ot)}</td><td>${x.dl.toFixed(1)} d</td></tr>`).join('')||'<tr><td colspan="5">Not enough shipments per route for this selection.</td></tr>'}
+function make(id,cfg){if(ch[id])ch[id].destroy();ch[id]=new Chart($(id),cfg)}
+function draw(f){
+  const G=css('--green'),M=css('--mango'),S=css('--sky'),line=css('--line');
+  Chart.defaults.font.family='Manrope,system-ui,sans-serif';Chart.defaults.color=css('--mut');
+  const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}};
+  const car=group(f,'Carrier',a=>({...stats(a),mode:a[0].Mode}));
+  const ot=[...car].sort((a,b)=>b[1].ot-a[1].ot);
+  make('c1',{type:'bar',data:{labels:ot.map(x=>x[0]),datasets:[{data:ot.map(x=>+(x[1].ot*100).toFixed(1)),backgroundColor:ot.map(x=>x[1].mode==='Air'?M:S),borderRadius:4}]},
+    options:{...base,indexAxis:'y',scales:{x:{min:0,max:100,grid:{color:line},ticks:{callback:v=>v+'%'}},y:{grid:{display:false}}}}});
+  make('c2',{type:'bubble',data:{datasets:['Sea','Air'].map(m=>({label:m,backgroundColor:(m==='Air'?M:S)+'bb',borderColor:m==='Air'?M:S,
+    data:car.filter(x=>x[1].mode===m).map(x=>({x:+x[1].perkg.toFixed(2),y:+(x[1].ot*100).toFixed(1),r:6+Math.sqrt(x[1].n)*1.3,name:x[0],n:x[1].n}))}))},
+    options:{...base,plugins:{legend:{display:true,labels:{boxWidth:12}},tooltip:{callbacks:{label:c=>`${c.raw.name}: \u20B9${c.raw.x}/kg, ${c.raw.y}% on time, ${c.raw.n} shipments`}}},
+      scales:{x:{type:'logarithmic',title:{display:true,text:'Cost per kg (\u20B9, log scale)'},grid:{color:line}},y:{min:30,max:105,title:{display:true,text:'On-time %'},grid:{color:line}}}}});
+  const mo=ML.map((_,i)=>f.filter(r=>r.mon===i));
+  make('c3',{data:{labels:ML,datasets:[
+    {type:'bar',label:'Spend (L)',data:mo.map(a=>+(sum(a,r=>r.cost)/1e5).toFixed(1)),backgroundColor:G,borderRadius:4,yAxisID:'y'},
+    {type:'line',label:'On-time %',data:mo.map(a=>a.length?+(a.filter(r=>!r.late).length/a.length*100).toFixed(1):null),borderColor:M,backgroundColor:M,tension:.3,yAxisID:'y1'}]},
+    options:{...base,plugins:{legend:{display:true,labels:{boxWidth:12}}},scales:{x:{grid:{display:false}},y:{grid:{color:line}},y1:{position:'right',min:0,max:100,grid:{display:false},ticks:{callback:v=>v+'%'}}}}});
+  const dd=group(f,'Destination',a=>avg(a,r=>r.delay)).sort((a,b)=>b[1]-a[1]);
+  make('c4',{type:'bar',data:{labels:dd.map(x=>x[0]),datasets:[{data:dd.map(x=>+x[1].toFixed(2)),backgroundColor:css('--red'),borderRadius:4}]},
+    options:{...base,indexAxis:'y',scales:{x:{grid:{color:line}},y:{grid:{display:false}}}}});
+}
+['fM','fD','fC'].forEach(id=>$(id).addEventListener('change',render));
+$('reset').onclick=()=>{['fM','fD','fC'].forEach(id=>$(id).value='All');render()};
+$('refresh').onclick=load;$('upbtn').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{clearInterval(timer);ingest(rd.result);setStatus(true,'Showing file: '+f.name)};rd.readAsText(f)};
+$('theme').onclick=()=>{const d=document.documentElement,dark=css('--bg')==='#0e1a15';d.setAttribute('data-theme',dark?'light':'dark');if(rows.length)render()};
+load();timer=setInterval(load,EVERY);
+</script>
+</body>
+</html>
